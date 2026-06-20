@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PartIQ — Industrial Parts Intelligence</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@300;400;500;600;700;800&family=Barlow+Condensed:wght@400;600;700&display=swap');
+
+:root {
+  --bg:       #08090c;
+  --bg2:      #0e1018;
+  --panel:    #13161f;
+  --panel2:   #181c27;
+  --edge:     #1f2535;
+  --edge2:    #2a3148;
+  --amber:    #f0a500;
+  --amber2:   #ffc94d;
+  --green:    #29e07f;
+  --red:      #f04f4f;
+  --blue:     #4fa3f0;
+  --purple:   #9b6dff;
+  --cyan:     #29cfe0;
+  --text:     #dde3f0;
+  --muted:    #6b7799;
+  --faint:    #343d55;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Barlow', sans-serif;
+  font-size: 13px;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── SCANLINE TEXTURE ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.04) 2px, rgba(0,0,0,0.04) 4px);
+  pointer-events: none;
+  z-index: 999;
+}
+
+/* ── TOPBAR ── */
+.topbar {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--edge);
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  position: sticky;
+  top: 0;
+  z-index: 200;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.logo-mark {
+  width: 32px; height: 32px;
+  background: var(--amber);
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  color: #000;
+}
+.logo-text {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: 2px;
+  color: var(--text);
+}
+.logo-text span { color: var(--amber); }
+.logo-sub {
+  font-size: 9px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: 1px;
+}
+.topbar-center {
+  display: flex;
+  gap: 2px;
+}
+.nav-btn {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 8px 18px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all .2s;
+  position: relative;
+}
+.nav-btn:hover { color: var(--text); }
+.nav-btn.active {
+  color: var(--amber);
+  border-bottom-color: var(--amber);
+  background: rgba(240,165,0,0.05);
+}
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.live-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(41,224,127,0.08);
+  border: 1px solid rgba(41,224,127,0.25);
+  border-radius: 3px;
+  padding: 4px 10px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  color: var(--green);
+  letter-spacing: 1px;
+}
+.live-dot {
+  width: 6px; height: 6px;
+  background: var(--green);
+  border-radius: 50%;
+  animation: blink 1.4s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }
+.clock-display {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ── TICKER ── */
+.ticker-wrap {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--edge);
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+}
+.ticker-label {
+  flex-shrink: 0;
+  background: var(--amber);
+  color: #000;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 2px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+}
+.ticker-track {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  padding: 0;
+}
+.ticker-inner {
+  display: flex;
+  animation: ticker 80s linear infinite;
+  white-space: nowrap;
+}
+@keyframes ticker { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+.tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 28px 8px 0;
+  border-right: 1px solid var(--edge);
+  margin-right: 28px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+}
+.tick-name { color: var(--muted); }
+.tick-val { color: var(--text); font-weight: 500; }
+.tick-up { color: var(--red); }
+.tick-dn { color: var(--green); }
+.tick-neutral { color: var(--muted); }
+
+/* ── LAYOUT ── */
+.page { display: none; padding: 24px 28px; }
+.page.active { display: block; }
+
+/* ── STAT CARDS ── */
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.stat-card {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  padding: 16px;
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+}
+.stat-card.amber::after { background: var(--amber); }
+.stat-card.green::after { background: var(--green); }
+.stat-card.blue::after { background: var(--blue); }
+.stat-card.purple::after { background: var(--purple); }
+.stat-card.red::after { background: var(--red); }
+.stat-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.stat-val {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+}
+.stat-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+/* ── PANELS ── */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.panel-head {
+  background: var(--panel2);
+  border-bottom: 1px solid var(--edge);
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.panel-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.panel-badge {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 2px;
+}
+.badge-amber { background: rgba(240,165,0,.15); color: var(--amber); border: 1px solid rgba(240,165,0,.3); }
+.badge-green { background: rgba(41,224,127,.1); color: var(--green); border: 1px solid rgba(41,224,127,.25); }
+.badge-red { background: rgba(240,79,79,.1); color: var(--red); border: 1px solid rgba(240,79,79,.25); }
+.badge-blue { background: rgba(79,163,240,.1); color: var(--blue); border: 1px solid rgba(79,163,240,.25); }
+.badge-purple { background: rgba(155,109,255,.1); color: var(--purple); border: 1px solid rgba(155,109,255,.25); }
+.badge-muted { background: rgba(107,119,153,.1); color: var(--muted); border: 1px solid rgba(107,119,153,.25); }
+
+/* ── GRIDS ── */
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+
+/* ── DATA TABLE ── */
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table thead tr {
+  background: var(--panel2);
+  border-bottom: 1px solid var(--edge2);
+}
+.data-table th {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 9px 14px;
+  text-align: left;
+  white-space: nowrap;
+}
+.data-table td {
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--edge);
+  vertical-align: middle;
+  font-size: 12px;
+}
+.data-table tbody tr:last-child td { border-bottom: none; }
+.data-table tbody tr:hover td { background: rgba(255,255,255,.02); }
+.data-table .opp-row td { background: rgba(240,165,0,.04) !important; }
+.data-table .opp-row td:first-child { border-left: 3px solid var(--amber); }
+
+.mono { font-family: 'Share Tech Mono', monospace; }
+.cyan { color: var(--cyan); }
+.green { color: var(--green); }
+.red { color: var(--red); }
+.amber { color: var(--amber); }
+.purple { color: var(--purple); }
+.muted { color: var(--muted); }
+.bold { font-weight: 700; }
+
+/* ── MATERIAL CHIPS ── */
+.mat {
+  display: inline-block;
+  font-size: 9px; font-weight: 700;
+  letter-spacing: .8px; text-transform: uppercase;
+  padding: 2px 7px; border-radius: 2px;
+}
+.mat-iron { background: rgba(150,160,185,.12); color: #8fa0c0; border: 1px solid rgba(150,160,185,.2); }
+.mat-steel { background: rgba(79,163,240,.1); color: #6bb3f0; border: 1px solid rgba(79,163,240,.2); }
+.mat-alum { background: rgba(155,109,255,.1); color: #b48dff; border: 1px solid rgba(155,109,255,.2); }
+.mat-rubber { background: rgba(240,165,0,.1); color: #f0c050; border: 1px solid rgba(240,165,0,.2); }
+.mat-copper { background: rgba(224,120,41,.1); color: #e09060; border: 1px solid rgba(224,120,41,.2); }
+.mat-plastic { background: rgba(41,207,224,.1); color: #41dce0; border: 1px solid rgba(41,207,224,.2); }
+
+/* ── VELOCITY BAR ── */
+.vel-wrap { display: flex; align-items: center; gap: 8px; }
+.vel-bar { width: 64px; height: 4px; background: var(--faint); border-radius: 2px; overflow: hidden; }
+.vel-fill { height: 100%; border-radius: 2px; }
+.vel-fast { background: var(--green); }
+.vel-med  { background: var(--amber); }
+.vel-slow { background: var(--muted); }
+.vel-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+
+/* ── SIGNAL PILLS ── */
+.signal {
+  display: inline-block;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 4px 12px;
+  border-radius: 3px;
+  min-width: 80px;
+  text-align: center;
+}
+.sig-buy    { background: rgba(41,224,127,.12); color: var(--green); border: 1px solid rgba(41,224,127,.3); }
+.sig-hold   { background: rgba(107,119,153,.1); color: var(--muted); border: 1px solid rgba(107,119,153,.25); }
+.sig-watch  { background: rgba(240,165,0,.12);  color: var(--amber); border: 1px solid rgba(240,165,0,.3); }
+.sig-reduce { background: rgba(240,79,79,.1);   color: var(--red);   border: 1px solid rgba(240,79,79,.25); }
+.sig-urgent { background: rgba(240,79,79,.18);  color: #ff7070;      border: 1px solid rgba(240,79,79,.4); animation: pulse-border 1.5s ease-in-out infinite; }
+@keyframes pulse-border { 0%,100%{border-color:rgba(240,79,79,.4)} 50%{border-color:rgba(240,79,79,.8)} }
+
+/* ── OPPORTUNITY PANEL ── */
+.opp-banner {
+  background: linear-gradient(90deg, rgba(240,165,0,.08) 0%, transparent 100%);
+  border: 1px solid rgba(240,165,0,.25);
+  border-radius: 4px;
+  padding: 14px 20px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.opp-banner-left { display: flex; align-items: center; gap: 14px; }
+.opp-hex {
+  width: 40px; height: 40px;
+  background: rgba(240,165,0,.15);
+  clip-path: polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.opp-banner-title { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 15px; color: var(--amber); }
+.opp-banner-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.opp-banner-save { text-align: right; }
+.save-num { font-family: 'Barlow Condensed', sans-serif; font-size: 28px; font-weight: 700; color: var(--green); line-height: 1; }
+.save-lbl { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+.opp-items { }
+.opp-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--edge);
+}
+.opp-item:last-child { border-bottom: none; }
+.opp-icon-box {
+  width: 36px; height: 36px;
+  background: var(--panel2);
+  border: 1px solid var(--edge2);
+  border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.opp-body { flex: 1; }
+.opp-title { font-weight: 700; font-size: 13px; margin-bottom: 3px; }
+.opp-desc { font-size: 11px; color: var(--muted); line-height: 1.6; }
+.tag-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.tag {
+  font-size: 9px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
+  padding: 2px 7px; border-radius: 2px;
+}
+.t-red    { background: rgba(240,79,79,.1);   color: var(--red);   border:1px solid rgba(240,79,79,.2); }
+.t-green  { background: rgba(41,224,127,.08); color: var(--green); border:1px solid rgba(41,224,127,.2); }
+.t-amber  { background: rgba(240,165,0,.1);   color: var(--amber); border:1px solid rgba(240,165,0,.2); }
+.t-blue   { background: rgba(79,163,240,.1);  color: var(--blue);  border:1px solid rgba(79,163,240,.2); }
+.t-purple { background: rgba(155,109,255,.1); color: var(--purple);border:1px solid rgba(155,109,255,.2); }
+.t-muted  { background: rgba(107,119,153,.1); color: var(--muted); border:1px solid rgba(107,119,153,.2); }
+.opp-nums { text-align: right; flex-shrink: 0; min-width: 100px; }
+.save-big { font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 700; color: var(--green); }
+.save-small { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+/* ── PREDICTIVE ROWS ── */
+.pred-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--edge);
+}
+.pred-row:last-child { border-bottom: none; }
+.pred-signal { flex-shrink: 0; width: 90px; }
+.pred-info { flex: 1; }
+.pred-part { font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--cyan); margin-bottom: 2px; }
+.pred-name { font-weight: 700; font-size: 13px; margin-bottom: 4px; }
+.pred-reason { font-size: 11px; color: var(--muted); line-height: 1.6; }
+.pred-meta { text-align: right; flex-shrink: 0; min-width: 100px; }
+.pred-qty { font-family: 'Barlow Condensed', sans-serif; font-size: 17px; font-weight: 700; }
+.pred-qlabel { font-size: 10px; color: var(--muted); margin-top: 2px; }
+.pred-urgency { font-size: 10px; margin-top: 4px; }
+
+/* ── LIVE FEED ── */
+.feed-container {
+  height: 430px;
+  display: flex;
+  flex-direction: column;
+}
+.feed-body {
+  flex: 1;
+  overflow-y: auto;
+}
+.feed-body::-webkit-scrollbar { width: 4px; }
+.feed-body::-webkit-scrollbar-track { background: var(--panel); }
+.feed-body::-webkit-scrollbar-thumb { background: var(--edge2); border-radius: 2px; }
+.feed-event {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--edge);
+  animation: fadeSlide .4s ease;
+}
+@keyframes fadeSlide { from{opacity:0;transform:translateY(-6px)} to{opacity:1;transform:translateY(0)} }
+.feed-icon {
+  width: 30px; height: 30px;
+  border-radius: 3px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+.fi-in { background: rgba(41,224,127,.1); }
+.fi-transit { background: rgba(79,163,240,.1); }
+.fi-alert { background: rgba(240,79,79,.1); }
+.fi-qc { background: rgba(155,109,255,.1); }
+.fi-order { background: rgba(41,207,224,.1); }
+.fi-price { background: rgba(240,165,0,.1); }
+.feed-info { flex: 1; }
+.feed-evt-name { font-size: 12px; font-weight: 600; }
+.feed-part-id { font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--cyan); }
+.feed-source { font-size: 10px; color: var(--muted); }
+.feed-right { text-align: right; flex-shrink: 0; }
+.feed-qty { font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 700; color: var(--green); }
+.feed-time { font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--muted); }
+
+/* ── COMMON PARTS TABLE ── */
+.common-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
+  padding: 2px 8px; border-radius: 2px;
+  background: rgba(155,109,255,.1); color: var(--purple); border: 1px solid rgba(155,109,255,.25);
+}
+
+/* ── COMMODITY CARDS ── */
+.commodity-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 20px; }
+.comm-card {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  padding: 14px 16px;
+}
+.comm-name { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+.comm-price { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700; }
+.comm-chg { font-size: 11px; margin-top: 2px; }
+.comm-note { font-size: 10px; color: var(--muted); margin-top: 8px; border-top: 1px solid var(--edge); padding-top: 8px; line-height: 1.5; }
+.sparkline { width: 100%; height: 36px; display: block; margin-top: 6px; }
+
+/* ── ALERT BARS ── */
+.alert-bar {
+  display: flex; align-items: center; gap: 12px;
+  border-radius: 4px; padding: 10px 16px; margin-bottom: 14px;
+  font-size: 12px; line-height: 1.5;
+}
+.alert-bar.warn { background: rgba(240,165,0,.07); border: 1px solid rgba(240,165,0,.25); }
+.alert-bar.danger { background: rgba(240,79,79,.07); border: 1px solid rgba(240,79,79,.25); }
+.alert-bar.info { background: rgba(79,163,240,.07); border: 1px solid rgba(79,163,240,.25); }
+.alert-bar.success { background: rgba(41,224,127,.06); border: 1px solid rgba(41,224,127,.2); }
+.alert-icon { font-size: 18px; flex-shrink: 0; }
+
+/* ── AI ANALYSIS BOX ── */
+.ai-box {
+  background: var(--panel);
+  border: 1px solid var(--edge2);
+  border-radius: 4px;
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+.ai-box-head {
+  background: linear-gradient(90deg, rgba(155,109,255,.12) 0%, rgba(240,165,0,.05) 100%);
+  border-bottom: 1px solid var(--edge2);
+  padding: 12px 18px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.ai-box-title { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; color: var(--purple); letter-spacing: 1px; }
+.ai-generating { font-size: 10px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.ai-spinner {
+  width: 12px; height: 12px;
+  border: 2px solid var(--edge2);
+  border-top-color: var(--purple);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to{transform:rotate(360deg)} }
+.ai-content { padding: 16px 18px; font-size: 12px; color: var(--muted); line-height: 1.8; min-height: 60px; }
+
+/* ── RECEIPT SUMMARY TABLE ── */
+.mb16 { margin-bottom: 16px; }
+.mb20 { margin-bottom: 20px; }
+.section-label {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+  display: flex; align-items: center; gap: 10px;
+}
+.section-label::after {
+  content: ''; flex: 1; height: 1px; background: var(--edge);
+}
+
+/* ── MACHINE BADGE ── */
+.mach-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--panel2);
+  border: 1px solid var(--edge2);
+  border-radius: 3px;
+  padding: 3px 10px;
+  font-size: 11px;
+}
+.mach-dot { width: 7px; height: 7px; border-radius: 50%; }
+.dot-active { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.dot-maint  { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+.dot-idle   { background: var(--muted); }
+
+/* ── SPARKLINE MINI ── */
+.spark-inline { display: inline-block; vertical-align: middle; }
+
+/* ── SCROLL AREA ── */
+.scroll-x { overflow-x: auto; }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-mark">PI</div>
+    <div>
+      <div class="logo-text">Part<span>IQ</span></div>
+      <div class="logo-sub">Industrial Parts Intelligence Platform</div>
+    </div>
+  </div>
+  <div class="topbar-center">
+    <button class="nav-btn active" onclick="nav(this,'pg-overview')">Overview</button>
+    <button class="nav-btn" onclick="nav(this,'pg-machinery')">Machinery & Parts</button>
+    <button class="nav-btn" onclick="nav(this,'pg-common')">Common Parts</button>
+    <button class="nav-btn" onclick="nav(this,'pg-predictive')">Predictive Cost</button>
+    <button class="nav-btn" onclick="nav(this,'pg-livefeed')">Live Receipts</button>
+  </div>
+  <div class="topbar-right">
+    <div class="live-chip"><div class="live-dot"></div>LIVE</div>
+    <div class="clock-display" id="clk">00:00:00</div>
+  </div>
+</div>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker-label">MARKETS</div>
+  <div class="ticker-track">
+    <div class="ticker-inner" id="tickerInner"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     PAGE: OVERVIEW
+════════════════════════════════════════ -->
+<div class="page active" id="pg-overview">
+
+  <div class="stat-row">
+    <div class="stat-card amber">
+      <div class="stat-label">Active Machines</div>
+      <div class="stat-val" style="color:var(--amber)">6</div>
+      <div class="stat-sub">2 production lines</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-label">Total Part SKUs</div>
+      <div class="stat-val" style="color:var(--blue)">342</div>
+      <div class="stat-sub">Across both lines</div>
+    </div>
+    <div class="stat-card purple">
+      <div class="stat-label">Common Parts</div>
+      <div class="stat-val" style="color:var(--purple)">47</div>
+      <div class="stat-sub">Shared between lines</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-label">Annual Opportunity</div>
+      <div class="stat-val" style="color:var(--green)">$84K</div>
+      <div class="stat-sub">If procurement consolidated</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-label">Tariff-Exposed SKUs</div>
+      <div class="stat-val" style="color:var(--red)">18</div>
+      <div class="stat-sub">China-sourced parts</div>
+    </div>
+  </div>
+
+  <div class="alert-bar danger mb16">
+    <div class="alert-icon">⚠️</div>
+    <div><strong style="color:var(--red)">Tariff Alert:</strong> US tariffs on Chinese manufactured goods at 27.5%. 18 SKUs in your inventory are directly affected. Iron ore +2.3%, Steel HRC +1.8%, Copper +3.1% today. See Predictive Cost tab for immediate recommendations.</div>
+  </div>
+
+  <div class="section-label">Commodity Market — Live</div>
+  <div class="commodity-grid">
+    <div class="comm-card">
+      <div class="comm-name">Iron Ore 62% Fe (CFR China)</div>
+      <div class="comm-price red">$128.40<span style="font-size:13px;color:var(--muted)">/t</span></div>
+      <div class="comm-chg red">▲ +$2.90 &nbsp;+2.3% today</div>
+      <svg class="sparkline" viewBox="0 0 200 36"><polyline fill="none" stroke="var(--red)" stroke-width="1.5" points="0,30 22,28 44,25 66,22 88,24 110,19 132,15 154,12 176,9 198,6"/><polygon fill="rgba(240,79,79,.08)" points="0,30 22,28 44,25 66,22 88,24 110,19 132,15 154,12 176,9 198,6 198,36 0,36"/></svg>
+      <div class="comm-note">⚠ Affects pump casings, valve bodies, brackets. Rising trend 3 wks. Forward buy recommended.</div>
+    </div>
+    <div class="comm-card">
+      <div class="comm-name">Hot Rolled Steel Coil</div>
+      <div class="comm-price red">$812<span style="font-size:13px;color:var(--muted)">/t</span></div>
+      <div class="comm-chg red">▲ +$14 &nbsp;+1.8% today</div>
+      <svg class="sparkline" viewBox="0 0 200 36"><polyline fill="none" stroke="var(--red)" stroke-width="1.5" points="0,32 22,30 44,28 66,26 88,25 110,22 132,20 154,17 176,13 198,9"/><polygon fill="rgba(240,79,79,.08)" points="0,32 22,30 44,28 66,26 88,25 110,22 132,20 154,17 176,13 198,9 198,36 0,36"/></svg>
+      <div class="comm-note">⚠ Affects shafts, frames, rails, flanges. Supplier price increase confirmed for Q3.</div>
+    </div>
+    <div class="comm-card">
+      <div class="comm-name">Aluminum LME 3M</div>
+      <div class="comm-price green">$2,341<span style="font-size:13px;color:var(--muted)">/t</span></div>
+      <div class="comm-chg green">▼ -$14 &nbsp;-0.6% today</div>
+      <svg class="sparkline" viewBox="0 0 200 36"><polyline fill="none" stroke="var(--green)" stroke-width="1.5" points="0,6 22,9 44,11 66,13 88,12 110,16 132,18 154,20 176,22 198,26"/><polygon fill="rgba(41,224,127,.07)" points="0,6 22,9 44,11 66,13 88,12 110,16 132,18 154,20 176,22 198,26 198,36 0,36"/></svg>
+      <div class="comm-note">✓ Declining. Hold alum-based parts inventory, defer orders 4–6 wks for better pricing.</div>
+    </div>
+    <div class="comm-card">
+      <div class="comm-name">Copper LME Cash</div>
+      <div class="comm-price red">$9,876<span style="font-size:13px;color:var(--muted)">/t</span></div>
+      <div class="comm-chg red">▲ +$297 &nbsp;+3.1% today</div>
+      <svg class="sparkline" viewBox="0 0 200 36"><polyline fill="none" stroke="var(--red)" stroke-width="1.5" points="0,34 22,30 44,26 66,22 88,20 110,16 132,12 154,9 176,7 198,3"/><polygon fill="rgba(240,79,79,.08)" points="0,34 22,30 44,26 66,22 88,20 110,16 132,12 154,9 176,7 198,3 198,36 0,36"/></svg>
+      <div class="comm-note">🔴 3-year high. Torch tips, bearings, heat exchangers. Urgent forward-buy recommended.</div>
+    </div>
+    <div class="comm-card">
+      <div class="comm-name">Natural Rubber RSS3</div>
+      <div class="comm-price red">$1.68<span style="font-size:13px;color:var(--muted)">/kg</span></div>
+      <div class="comm-chg red">▲ +$0.02 &nbsp;+0.9% today</div>
+      <svg class="sparkline" viewBox="0 0 200 36"><polyline fill="none" stroke="var(--amber)" stroke-width="1.5" points="0,28 22,26 44,25 66,24 88,22 110,21 132,19 154,17 176,16 198,13"/><polygon fill="rgba(240,165,0,.07)" points="0,28 22,26 44,25 66,24 88,22 110,21 132,19 154,17 176,16 198,13 198,36 0,36"/></svg>
+      <div class="comm-note">⚠ Moderate rise +6.2% YTD. Seals, O-rings, gaskets — review reorder points now.</div>
+    </div>
+    <div class="comm-card">
+      <div class="comm-name">Polyethylene HDPE</div>
+      <div class="comm-price green">$1,240<span style="font-size:13px;color:var(--muted)">/t</span></div>
+      <div class="comm-chg green">▼ -$15 &nbsp;-1.2% today</div>
+      <svg class="sparkline" viewBox="0 0 200 36"><polyline fill="none" stroke="var(--green)" stroke-width="1.5" points="0,5 22,8 44,11 66,14 88,15 110,18 132,20 154,22 176,24 198,28"/><polygon fill="rgba(41,224,127,.07)" points="0,5 22,8 44,11 66,14 88,15 110,18 132,20 154,22 176,24 198,28 198,36 0,36"/></svg>
+      <div class="comm-note">✓ Declining. Plastic housings & filters — wait 4–6 wks. Est. 8–12% cheaper soon.</div>
+    </div>
+  </div>
+
+  <!-- AI Overview Summary -->
+  <div class="ai-box">
+    <div class="ai-box-head">
+      <div class="ai-box-title">⬡ AI MARKET INTELLIGENCE — Today's Summary</div>
+      <div class="ai-generating" id="ai-ov-status"><div class="ai-spinner"></div> Analyzing live feeds...</div>
+    </div>
+    <div class="ai-content" id="ai-ov-content">Connecting to market intelligence feed...</div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     PAGE: MACHINERY
+════════════════════════════════════════ -->
+<div class="page" id="pg-machinery">
+  <div class="g2">
+
+    <!-- LINE A -->
+    <div>
+      <div class="section-label" style="color:var(--cyan)">⬡ Production Line A — Heavy Fabrication</div>
+
+      <!-- MCH-A001 -->
+      <div class="panel mb16">
+        <div class="panel-head">
+          <div class="panel-title">
+            <span class="mono cyan">MCH-A001</span>
+            Hydraulic Press Brake 400T
+          </div>
+          <div class="mach-badge"><div class="mach-dot dot-active"></div>RUNNING</div>
+        </div>
+        <div class="scroll-x">
+        <table class="data-table">
+          <thead><tr><th>Part #</th><th>Description</th><th>Material</th><th>On-Hand</th><th>Velocity</th><th>Unit Cost</th><th>Flag</th></tr></thead>
+          <tbody>
+            <tr class="opp-row">
+              <td><span class="mono cyan">PRT-HYD-4421</span></td><td>Hydraulic Cylinder Seal Kit</td><td><span class="mat mat-rubber">Rubber</span></td>
+              <td class="mono">240</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-fast" style="width:85%"></div></div><span class="vel-label green">Fast</span></div></td>
+              <td class="mono">$4.20</td><td><span class="panel-badge badge-amber">↕ OPP</span></td>
+            </tr>
+            <tr>
+              <td><span class="mono cyan">PRT-RAM-1190</span></td><td>Main Ram Piston Assy</td><td><span class="mat mat-steel">Steel</span></td>
+              <td class="mono">8</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-slow" style="width:18%"></div></div><span class="vel-label muted">Slow</span></div></td>
+              <td class="mono">$342.00</td><td></td>
+            </tr>
+            <tr class="opp-row">
+              <td><span class="mono cyan">PRT-VLV-2280</span></td><td>Control Valve Assembly</td><td><span class="mat mat-copper">Copper</span></td>
+              <td class="mono">32</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-med" style="width:52%"></div></div><span class="vel-label amber">Med</span></div></td>
+              <td class="mono">$87.50</td><td><span class="panel-badge badge-amber">↕ OPP</span></td>
+            </tr>
+            <tr>
+              <td><span class="mono cyan">PRT-GAG-0041</span></td><td>Pressure Gauge 600 PSI</td><td><span class="mat mat-steel">Steel</span></td>
+              <td class="mono">14</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-med" style="width:38%"></div></div><span class="vel-label amber">Med</span></div></td>
+              <td class="mono">$28.00</td><td></td>
+            </tr>
+            <tr>
+              <td><span class="mono cyan">PRT-CSG-8810</span></td><td>Pump Casing (Cast Iron)</td><td><span class="mat mat-iron">Iron</span></td>
+              <td class="mono">5</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-slow" style="width:14%"></div></div><span class="vel-label muted">Slow</span></div></td>
+              <td class="mono">$1,240.00</td><td></td>
+            </tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+
+      <!-- MCH-A002 -->
+      <div class="panel mb16">
+        <div class="panel-head">
+          <div class="panel-title"><span class="mono cyan">MCH-A002</span> CNC Plasma Cutter 8000W</div>
+          <div class="mach-badge"><div class="mach-dot dot-active"></div>RUNNING</div>
+        </div>
+        <div class="scroll-x">
+        <table class="data-table">
+          <thead><tr><th>Part #</th><th>Description</th><th>Material</th><th>On-Hand</th><th>Velocity</th><th>Unit Cost</th><th>Flag</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="mono cyan">PRT-TIP-3300</span></td><td>Plasma Torch Tip Cu</td><td><span class="mat mat-copper">Copper</span></td>
+              <td class="mono">180</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-fast" style="width:92%"></div></div><span class="vel-label green">Fast</span></div></td>
+              <td class="mono">$12.80</td><td></td>
+            </tr>
+            <tr class="opp-row">
+              <td><span class="mono cyan">PRT-HYD-4421</span></td><td>Hydraulic Cylinder Seal Kit</td><td><span class="mat mat-rubber">Rubber</span></td>
+              <td class="mono">60</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-fast" style="width:80%"></div></div><span class="vel-label green">Fast</span></div></td>
+              <td class="mono">$4.20</td><td><span class="panel-badge badge-purple">COMMON</span></td>
+            </tr>
+            <tr>
+              <td><span class="mono cyan">PRT-RAL-5512</span></td><td>Linear Rail 1200mm THK</td><td><span class="mat mat-steel">Steel</span></td>
+              <td class="mono">12</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-slow" style="width:24%"></div></div><span class="vel-label muted">Slow</span></div></td>
+              <td class="mono">$218.00</td><td></td>
+            </tr>
+            <tr>
+              <td><span class="mono cyan">PRT-SRV-7740</span></td><td>Servo Motor 2.2kW Rexnord</td><td><span class="mat mat-alum">Alum</span></td>
+              <td class="mono">4</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-slow" style="width:16%"></div></div><span class="vel-label muted">Slow</span></div></td>
+              <td class="mono">$840.00</td><td></td>
+            </tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+
+      <!-- MCH-A003 -->
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title"><span class="mono cyan">MCH-A003</span> Industrial Welding Robot AR-500</div>
+          <div class="mach-badge"><div class="mach-dot dot-maint"></div>MAINT</div>
+        </div>
+        <div class="scroll-x">
+        <table class="data-table">
+          <thead><tr><th>Part #</th><th>Description</th><th>Material</th><th>On-Hand</th><th>Velocity</th><th>Unit Cost</th><th>Flag</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="mono cyan">PRT-WIR-0091</span></td><td>MIG Wire 0.9mm ER70S-6</td><td><span class="mat mat-steel">Steel</span></td>
+              <td class="mono">320 kg</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-fast" style="width:88%"></div></div><span class="vel-label green">Fast</span></div></td>
+              <td class="mono">$3.40/kg</td><td></td>
+            </tr>
+            <tr class="opp-row">
+              <td><span class="mono cyan">PRT-VLV-2280</span></td><td>Control Valve Assembly</td><td><span class="mat mat-copper">Copper</span></td>
+              <td class="mono">18</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-med" style="width:48%"></div></div><span class="vel-label amber">Med</span></div></td>
+              <td class="mono">$87.50</td><td><span class="panel-badge badge-purple">COMMON</span></td>
+            </tr>
+            <tr>
+              <td><span class="mono cyan">PRT-BRG-3341</span></td><td>Robot Arm Joint Bearing NSK</td><td><span class="mat mat-steel">Steel</span></td>
+              <td class="mono">22</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-med" style="width:44%"></div></div><span class="vel-label amber">Med</span></div></td>
+              <td class="mono">$128.00</td><td></td>
+            </tr>
+            <tr>
+              <td><span class="mono cyan">PRT-GSK-1140</span></td><td>High-Temp Gasket Set</td><td><span class="mat mat-rubber">Rubber</span></td>
+              <td class="mono">88</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-fast" style="width:76%"></div></div><span class="vel-label green">Fast</span></div></td>
+              <td class="mono">$5.10</td><td></td>
+            </tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- LINE B -->
+    <div>
+      <div class="section-label" style="color:var(--purple)">⬡ Production Line B — Fluid Systems</div>
+
+      <!-- MCH-B001 -->
+      <div class="panel mb16">
+        <div class="panel-head">
+          <div class="panel-title"><span class="mono purple">MCH-B001</span> Centrifugal Pump Station CP-4400</div>
+          <div class="mach-badge"><div class="mach-dot dot-active"></div>RUNNING</div>
+        </div>
+        <div class="scroll-x">
+        <table class="data-table">
+          <thead><tr><th>Part #</th><th>Description</th><th>Material</th><th>On-Hand</th><th>Velocity</th><th>Unit Cost</th><th>Flag</th></tr></thead>
+          <tbody>
+            <tr class="opp-row">
+              <td><span class="mono purple">PRT-HYD-4421</span></td><td>Hydraulic Cylinder Seal Kit</td><td><span class="mat mat-rubber">Rubber</span></td>
+              <td class="mono">120</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-fast" style="width:84%"></div></div><span class="vel-label green">Fast</span></div></td>
+              <td class="mono red">$5.80</td><td><span class="panel-badge badge-amber">↕ OPP</span></td>
+            </tr>
+            <tr>
+              <td><span class="mono purple">PRT-IMP-6610</span></td><td>Impeller Assembly 6" SS316</td><td><span class="mat mat-alum">Alum</span></td>
+              <td class="mono">15</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-med" style="width:34%"></div></div><span class="vel-label amber">Med</span></div></td>
+              <td class="mono">$264.00</td><td></td>
+            </tr>
+            <tr class="opp-row">
+              <td><span class="mono purple">PRT-VLV-2280</span></td><td>Control Valve Assembly</td><td><span class="mat mat-copper">Copper</span></td>
+              <td class="mono">28</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-med" style="width:55%"></div></div><span class="vel-label amber">Med</span></div></td>
+              <td class="mono red">$94.00</td><td><span class="panel-badge badge-amber">↕ OPP</span></td>
+            </tr>
+            <tr>
+              <td><span class="mono purple">PRT-SHF-2201</span></td><td>Mechanical Shaft Seal</td><td><span class="mat mat-steel">Steel</span></td>
+              <td class="mono">44</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-fast" style="width:74%"></div></div><span class="vel-label green">Fast</span></div></td>
+              <td class="mono">$38.50</td><td></td>
+            </tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+
+      <!-- MCH-B002 -->
+      <div class="panel mb16">
+        <div class="panel-head">
+          <div class="panel-title"><span class="mono purple">MCH-B002</span> Heat Exchanger Unit HX-2200</div>
+          <div class="mach-badge"><div class="mach-dot dot-active"></div>RUNNING</div>
+        </div>
+        <div class="scroll-x">
+        <table class="data-table">
+          <thead><tr><th>Part #</th><th>Description</th><th>Material</th><th>On-Hand</th><th>Velocity</th><th>Unit Cost</th><th>Flag</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="mono purple">PRT-TUB-9920</span></td><td>Copper Tube Bundle Assy</td><td><span class="mat mat-copper">Copper</span></td>
+              <td class="mono">6</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-slow" style="width:19%"></div></div><span class="vel-label muted">Slow</span></div></td>
+              <td class="mono">$1,820.00</td><td></td>
+            </tr>
+            <tr class="opp-row">
+              <td><span class="mono purple">PRT-GSK-1140</span></td><td>High-Temp Gasket Set</td><td><span class="mat mat-rubber">Rubber</span></td>
+              <td class="mono">96</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-fast" style="width:81%"></div></div><span class="vel-label green">Fast</span></div></td>
+              <td class="mono red">$6.40</td><td><span class="panel-badge badge-amber">↕ OPP</span></td>
+            </tr>
+            <tr>
+              <td><span class="mono purple">PRT-BFL-4430</span></td><td>Baffle Plate 316SS</td><td><span class="mat mat-steel">Steel</span></td>
+              <td class="mono">18</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-slow" style="width:27%"></div></div><span class="vel-label muted">Slow</span></div></td>
+              <td class="mono">$154.00</td><td></td>
+            </tr>
+            <tr>
+              <td><span class="mono purple">PRT-VLV-2280</span></td><td>Control Valve Assembly</td><td><span class="mat mat-copper">Copper</span></td>
+              <td class="mono">14</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-med" style="width:50%"></div></div><span class="vel-label amber">Med</span></div></td>
+              <td class="mono red">$94.00</td><td><span class="panel-badge badge-purple">COMMON</span></td>
+            </tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+
+      <!-- MCH-B003 -->
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title"><span class="mono purple">MCH-B003</span> Industrial Compressor AC-900</div>
+          <div class="mach-badge"><div class="mach-dot dot-active"></div>RUNNING</div>
+        </div>
+        <div class="scroll-x">
+        <table class="data-table">
+          <thead><tr><th>Part #</th><th>Description</th><th>Material</th><th>On-Hand</th><th>Velocity</th><th>Unit Cost</th><th>Flag</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="mono purple">PRT-FLT-8810</span></td><td>Air Filter Element HEPA</td><td><span class="mat mat-plastic">Plastic</span></td>
+              <td class="mono">88</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-fast" style="width:78%"></div></div><span class="vel-label green">Fast</span></div></td>
+              <td class="mono">$22.00</td><td></td>
+            </tr>
+            <tr class="opp-row">
+              <td><span class="mono purple">PRT-HYD-4421</span></td><td>Hydraulic Cylinder Seal Kit</td><td><span class="mat mat-rubber">Rubber</span></td>
+              <td class="mono">55</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-fast" style="width:80%"></div></div><span class="vel-label green">Fast</span></div></td>
+              <td class="mono red">$5.80</td><td><span class="panel-badge badge-purple">COMMON</span></td>
+            </tr>
+            <tr>
+              <td><span class="mono purple">PRT-PST-3310</span></td><td>Piston Ring Set CI</td><td><span class="mat mat-iron">Iron</span></td>
+              <td class="mono">36</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-med" style="width:47%"></div></div><span class="vel-label amber">Med</span></div></td>
+              <td class="mono">$68.00</td><td></td>
+            </tr>
+            <tr>
+              <td><span class="mono purple">PRT-RAL-5512</span></td><td>Linear Rail 1200mm THK</td><td><span class="mat mat-steel">Steel</span></td>
+              <td class="mono">8</td>
+              <td><div class="vel-wrap"><div class="vel-bar"><div class="vel-fill vel-slow" style="width:22%"></div></div><span class="vel-label muted">Slow</span></div></td>
+              <td class="mono red">$267.00</td><td><span class="panel-badge badge-amber">↕ OPP</span></td>
+            </tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     PAGE: COMMON PARTS
+════════════════════════════════════════ -->
+<div class="page" id="pg-common">
+
+  <div class="alert-bar info mb16">
+    <div class="alert-icon">🔗</div>
+    <div><strong style="color:var(--blue)">47 parts are shared across both lines.</strong> Where the same part carries different unit costs per line, a procurement consolidation opportunity exists — standardize to the lower price and leverage combined volume for further discount.</div>
+  </div>
+
+  <!-- BIG OPP BANNER -->
+  <div class="opp-banner mb20">
+    <div class="opp-banner-left">
+      <div class="opp-hex">💡</div>
+      <div>
+        <div class="opp-banner-title">5 Price Discrepancy Opportunities Found</div>
+        <div class="opp-banner-sub">Same part · Different vendor · Different price across Line A vs Line B</div>
+      </div>
+    </div>
+    <div class="opp-banner-save">
+      <div class="save-num">$84,200</div>
+      <div class="save-lbl">Estimated annual savings if consolidated</div>
+    </div>
+  </div>
+
+  <div class="panel mb20">
+    <div class="opp-items">
+
+      <div class="opp-item">
+        <div class="opp-icon-box">💧</div>
+        <div class="opp-body">
+          <div class="opp-title">Hydraulic Cylinder Seal Kit &nbsp;<span class="mono cyan" style="font-size:11px">PRT-HYD-4421</span></div>
+          <div class="opp-desc">
+            Line A buys from <strong>Midwest Rubber Co</strong> at <span class="green bold">$4.20/ea</span> &nbsp;·&nbsp; Line B buys from <strong>Gulf Seal Supply</strong> at <span class="red bold">$5.80/ea</span> — identical ASTM D2000 specification.
+            Combined annual usage: ~4,200 units. Consolidate to Line A vendor <strong style="color:var(--green)">= $6,720/yr saved</strong>. At 5,000+ units/yr, next price tier unlocks −8% further.
+          </div>
+          <div class="tag-row">
+            <span class="tag t-green">Fast Moving</span>
+            <span class="tag t-green">Domestic Both</span>
+            <span class="tag t-red">$1.60 Gap</span>
+            <span class="tag t-amber">Rubber ↑ 0.9%</span>
+          </div>
+        </div>
+        <div class="opp-nums">
+          <div class="save-big">$6,720</div>
+          <div class="save-small">/year</div>
+          <div class="save-small" style="margin-top:6px">4,200 units/yr</div>
+        </div>
+      </div>
+
+      <div class="opp-item">
+        <div class="opp-icon-box">🔧</div>
+        <div class="opp-body">
+          <div class="opp-title">Control Valve Assembly &nbsp;<span class="mono cyan" style="font-size:11px">PRT-VLV-2280</span></div>
+          <div class="opp-desc">
+            Line A buys direct from <strong>Parker Hannifin</strong> at <span class="green bold">$87.50/ea</span> &nbsp;·&nbsp; Line B buys via <strong>Gulf Industrial Dist.</strong> at <span class="red bold">$94.00/ea</span> — same part, distributor markup.
+            720 units/yr combined. Also: copper prices at 3-year high (+3.1% today) — forward buying advised before next price escalation.
+          </div>
+          <div class="tag-row">
+            <span class="tag t-amber">Med Velocity</span>
+            <span class="tag t-red">Copper ↑ 3.1%</span>
+            <span class="tag t-red">$6.50 Gap</span>
+            <span class="tag t-blue">Forward Buy</span>
+          </div>
+        </div>
+        <div class="opp-nums">
+          <div class="save-big">$4,680</div>
+          <div class="save-small">/year</div>
+          <div class="save-small" style="margin-top:6px">720 units/yr</div>
+        </div>
+      </div>
+
+      <div class="opp-item">
+        <div class="opp-icon-box">🔩</div>
+        <div class="opp-body">
+          <div class="opp-title">High-Temp Gasket Set &nbsp;<span class="mono cyan" style="font-size:11px">PRT-GSK-1140</span></div>
+          <div class="opp-desc">
+            Line A (Welding Robot) buys from <strong>Texas Industrial</strong> at <span class="green bold">$5.10/ea</span> &nbsp;·&nbsp; Line B (Heat Exchanger) buys from <strong>National Seal Inc.</strong> at <span class="red bold">$6.40/ea</span> — same ASME B16.21 spec.
+            2,800 units/yr combined. Volume consolidation unlocks Line A's pricing for all usage.
+          </div>
+          <div class="tag-row">
+            <span class="tag t-green">Fast Moving</span>
+            <span class="tag t-green">Domestic Both</span>
+            <span class="tag t-red">$1.30 Gap</span>
+          </div>
+        </div>
+        <div class="opp-nums">
+          <div class="save-big">$3,640</div>
+          <div class="save-small">/year</div>
+          <div class="save-small" style="margin-top:6px">2,800 units/yr</div>
+        </div>
+      </div>
+
+      <div class="opp-item">
+        <div class="opp-icon-box">📏</div>
+        <div class="opp-body">
+          <div class="opp-title">Linear Rail 1200mm THK SSR-20 &nbsp;<span class="mono cyan" style="font-size:11px">PRT-RAL-5512</span></div>
+          <div class="opp-desc">
+            Line A imports direct from <strong>THK Japan</strong> at <span class="green bold">$218/ea</span> &nbsp;·&nbsp; Line B buys via <strong>Motion Industries</strong> reseller at <span class="red bold">$267/ea</span> — same THK part number.
+            280 units/yr combined. Steel prices rising (+1.8%) — consolidate now at direct-import price. Watch: US Section 232 tariffs on steel at 25% (currently USMCA exempt — could change).
+          </div>
+          <div class="tag-row">
+            <span class="tag t-muted">Slow Moving</span>
+            <span class="tag t-purple">Imported</span>
+            <span class="tag t-red">Steel ↑ 1.8%</span>
+            <span class="tag t-amber">Tariff Watch</span>
+            <span class="tag t-red">$49 Gap</span>
+          </div>
+        </div>
+        <div class="opp-nums">
+          <div class="save-big">$13,720</div>
+          <div class="save-small">/year</div>
+          <div class="save-small" style="margin-top:6px">280 units/yr</div>
+        </div>
+      </div>
+
+      <div class="opp-item">
+        <div class="opp-icon-box">🛢️</div>
+        <div class="opp-body">
+          <div class="opp-title">Hydraulic Oil ISO VG 46 (205L Drum) &nbsp;<span class="mono cyan" style="font-size:11px">CNS-OIL-4600</span></div>
+          <div class="opp-desc">
+            Line A has a <strong>fleet contract</strong> with Mobil Industrial at <span class="green bold">$142/drum</span> &nbsp;·&nbsp; Line B is on <strong>spot pricing</strong> at <span class="red bold">$178/drum</span>.
+            1,560 drums/yr combined. Adding Line B to Line A's contract takes 10 min — this is the single largest opportunity in the entire portfolio. No commodity risk — domestic, contract-locked.
+          </div>
+          <div class="tag-row">
+            <span class="tag t-green">Fast Moving</span>
+            <span class="tag t-green">Domestic</span>
+            <span class="tag t-red">$36 Gap</span>
+            <span class="tag t-red">BIGGEST WIN</span>
+          </div>
+        </div>
+        <div class="opp-nums">
+          <div class="save-big">$56,160</div>
+          <div class="save-small">/year</div>
+          <div class="save-small" style="margin-top:6px">1,560 drums/yr</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL TABLE -->
+  <div class="section-label">All Common Parts — Price Comparison</div>
+  <div class="panel">
+    <div class="scroll-x">
+    <table class="data-table">
+      <thead>
+        <tr><th>Part #</th><th>Description</th><th>Material</th><th>Line A Cost</th><th>Line B Cost</th><th>Delta</th><th>Combined Vol/yr</th><th>Annual Opp.</th></tr>
+      </thead>
+      <tbody>
+        <tr class="opp-row"><td><span class="mono cyan">PRT-HYD-4421</span></td><td>Hydraulic Cylinder Seal Kit</td><td><span class="mat mat-rubber">Rubber</span></td><td class="mono green">$4.20</td><td class="mono red">$5.80</td><td class="mono red">+38.1%</td><td class="mono">4,200</td><td class="mono green bold">$6,720</td></tr>
+        <tr class="opp-row"><td><span class="mono cyan">PRT-VLV-2280</span></td><td>Control Valve Assembly</td><td><span class="mat mat-copper">Copper</span></td><td class="mono green">$87.50</td><td class="mono red">$94.00</td><td class="mono red">+7.4%</td><td class="mono">720</td><td class="mono green bold">$4,680</td></tr>
+        <tr class="opp-row"><td><span class="mono cyan">PRT-GSK-1140</span></td><td>High-Temp Gasket Set</td><td><span class="mat mat-rubber">Rubber</span></td><td class="mono green">$5.10</td><td class="mono red">$6.40</td><td class="mono red">+25.5%</td><td class="mono">2,800</td><td class="mono green bold">$3,640</td></tr>
+        <tr class="opp-row"><td><span class="mono cyan">PRT-RAL-5512</span></td><td>Linear Rail 1200mm</td><td><span class="mat mat-steel">Steel</span></td><td class="mono green">$218.00</td><td class="mono red">$267.00</td><td class="mono red">+22.5%</td><td class="mono">280</td><td class="mono green bold">$13,720</td></tr>
+        <tr class="opp-row"><td><span class="mono cyan">CNS-OIL-4600</span></td><td>Hydraulic Oil ISO VG 46</td><td><span class="mat mat-plastic">Consumable</span></td><td class="mono green">$142.00</td><td class="mono red">$178.00</td><td class="mono red">+25.4%</td><td class="mono">1,560</td><td class="mono green bold">$56,160</td></tr>
+        <tr><td><span class="mono cyan">PRT-SRV-7740</span></td><td>Servo Motor 2.2kW</td><td><span class="mat mat-alum">Alum</span></td><td class="mono">$840.00</td><td class="mono">$840.00</td><td class="mono muted">0%</td><td class="mono">48</td><td class="mono muted">—</td></tr>
+        <tr><td><span class="mono cyan">PRT-BRG-3341</span></td><td>Robot Arm Joint Bearing</td><td><span class="mat mat-steel">Steel</span></td><td class="mono">$128.00</td><td class="mono">$128.00</td><td class="mono muted">0%</td><td class="mono">320</td><td class="mono muted">—</td></tr>
+        <tr><td><span class="mono cyan">PRT-GAG-0041</span></td><td>Pressure Gauge 600 PSI</td><td><span class="mat mat-steel">Steel</span></td><td class="mono">$28.00</td><td class="mono red">$29.40</td><td class="mono red">+5.0%</td><td class="mono">180</td><td class="mono green">$252</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     PAGE: PREDICTIVE COST
+════════════════════════════════════════ -->
+<div class="page" id="pg-predictive">
+
+  <div class="alert-bar info mb16">
+    <div class="alert-icon">📡</div>
+    <div>Signals sourced from: <strong>LME Commodity Feed</strong> · <strong>USITC Tariff Schedule</strong> · <strong>Baltic Freight Index</strong> · <strong>Domestic Supplier Network</strong> · <strong>30-day Usage History</strong></div>
+  </div>
+
+  <div class="g2">
+    <!-- BUY / URGENT COL -->
+    <div>
+      <div class="section-label" style="color:var(--green)">Buy Signals — Act Now</div>
+
+      <div class="panel mb16">
+        <div class="pred-row">
+          <div class="pred-signal"><div class="signal sig-urgent">URGENT BUY</div></div>
+          <div class="pred-info">
+            <div class="pred-part">PRT-TIP-3300 · MCH-A002</div>
+            <div class="pred-name">Plasma Torch Tips (Copper)</div>
+            <div class="pred-reason">Copper at 3-year high, +3.1% today alone, +11.4% past 30 days. Usage: 180 units/month (very fast). At $12.80 now, estimated $14.30 in 60 days. Forward buying 360 units locks in <strong style="color:var(--green)">$540 savings</strong> vs future price. Supplier lead time is 3 days — no holding risk.</div>
+            <div class="tag-row"><span class="tag t-green">Fast Moving</span><span class="tag t-red">Copper ↑ 3.1%</span><span class="tag t-purple">Imported</span><span class="tag t-red">3yr High</span></div>
+          </div>
+          <div class="pred-meta">
+            <div class="pred-qty green">360 units</div>
+            <div class="pred-qlabel">Rec. buy qty</div>
+            <div class="pred-urgency red">⏱ Within 7 days</div>
+          </div>
+        </div>
+
+        <div class="pred-row">
+          <div class="pred-signal"><div class="signal sig-buy">BUY NOW</div></div>
+          <div class="pred-info">
+            <div class="pred-part">PRT-WIR-0091 · MCH-A003</div>
+            <div class="pred-name">MIG Welding Wire ER70S-6 (Steel)</div>
+            <div class="pred-reason">Hot rolled steel +1.8% today, sustained 3-week uptrend. Lincoln Electric confirmed +4% supplier price increase effective next quarter. Usage: 320 kg/month (very fast). Buy 640 kg (2-month buffer) before price change. $3.40/kg → est. $3.54/kg in 45 days. Domestic supplier, no tariff exposure.</div>
+            <div class="tag-row"><span class="tag t-green">Fast Moving</span><span class="tag t-red">Steel ↑ 1.8%</span><span class="tag t-green">Domestic</span><span class="tag t-amber">Q3 Price Rise</span></div>
+          </div>
+          <div class="pred-meta">
+            <div class="pred-qty green">640 kg</div>
+            <div class="pred-qlabel">60-day buffer</div>
+            <div class="pred-urgency amber">⏱ Within 14 days</div>
+          </div>
+        </div>
+
+        <div class="pred-row">
+          <div class="pred-signal"><div class="signal sig-buy">BUY NOW</div></div>
+          <div class="pred-info">
+            <div class="pred-part">PRT-HYD-4421 · BOTH LINES</div>
+            <div class="pred-name">Hydraulic Cylinder Seals (Rubber) — Consolidated</div>
+            <div class="pred-reason">Rubber up +6.2% YTD and rising. Combined usage 350/month (fast, both lines). Consolidate both lines to Line A vendor (Midwest Rubber, $4.20) and buy 90-day forward = double win: price lock AND vendor consolidation savings. Volume at 1,050 units triggers next pricing tier.</div>
+            <div class="tag-row"><span class="tag t-green">Fast Moving</span><span class="tag t-red">Rubber ↑ 6.2% YTD</span><span class="tag t-green">Domestic</span><span class="tag t-amber">Consolidation Win</span></div>
+          </div>
+          <div class="pred-meta">
+            <div class="pred-qty green">1,050 units</div>
+            <div class="pred-qlabel">90-day buy</div>
+            <div class="pred-urgency amber">+ Consolidate now</div>
+          </div>
+        </div>
+
+        <div class="pred-row">
+          <div class="pred-signal"><div class="signal sig-buy">BUY NOW</div></div>
+          <div class="pred-info">
+            <div class="pred-part">PRT-TUB-9920 · MCH-B002</div>
+            <div class="pred-name">Copper Tube Bundle Assembly (Copper)</div>
+            <div class="pred-reason">Slow-moving part, but copper prices at 3-year highs with 12-week lead time. Only 6 units on hand. Risk: stockout during prolonged price spike. Recommend buying 4 units now at $1,820/ea. Delay to 90 days likely means $2,100+/ea (+15%). Carry cost of early buy: ~$180 vs $1,120 price risk.</div>
+            <div class="tag-row"><span class="tag t-muted">Slow Moving</span><span class="tag t-red">Copper ↑ 3.1%</span><span class="tag t-purple">12-wk Lead Time</span><span class="tag t-red">Stockout Risk</span></div>
+          </div>
+          <div class="pred-meta">
+            <div class="pred-qty green">4 units</div>
+            <div class="pred-qlabel">Safety stock</div>
+            <div class="pred-urgency red">⚠ Long lead time</div>
+          </div>
+        </div>
+
+        <div class="pred-row">
+          <div class="pred-signal"><div class="signal sig-buy">BUY NOW</div></div>
+          <div class="pred-info">
+            <div class="pred-part">PRT-PST-3310 · MCH-B003</div>
+            <div class="pred-name">Piston Ring Set Cast Iron</div>
+            <div class="pred-reason">Iron ore +2.3% today and trending up 3 weeks. Medium velocity part, 36 units on hand (~1.5 months supply). Iron-based parts will see price increases within 60–90 days as foundry costs rise. Buy 60-day forward buffer (72 units) now. Domestic foundry supply — no tariff risk but raw material cost pass-through is quick.</div>
+            <div class="tag-row"><span class="tag t-amber">Med Velocity</span><span class="tag t-red">Iron ↑ 2.3%</span><span class="tag t-green">Domestic Foundry</span></div>
+          </div>
+          <div class="pred-meta">
+            <div class="pred-qty green">72 units</div>
+            <div class="pred-qlabel">60-day fwd buy</div>
+            <div class="pred-urgency amber">⏱ Within 30 days</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HOLD / REDUCE / WATCH COL -->
+    <div>
+      <div class="section-label" style="color:var(--muted)">Hold & Watch — Monitor Market</div>
+
+      <div class="panel mb16">
+        <div class="pred-row">
+          <div class="pred-signal"><div class="signal sig-hold">HOLD</div></div>
+          <div class="pred-info">
+            <div class="pred-part">PRT-IMP-6610 · MCH-B001</div>
+            <div class="pred-name">Impeller Assembly 6" SS316 (Aluminum)</div>
+            <div class="pred-reason">Aluminum falling (−0.6% today, −2.1% past week). Slow-moving — 15 units on hand = ~8 months supply. Domestic supplier, no tariff risk. Hold current stock and reorder in 4–6 weeks at projected lower price. Est. 4–6% cheaper in 45 days as LME declines pass through.</div>
+            <div class="tag-row"><span class="tag t-muted">Slow Moving</span><span class="tag t-green">Alum ↓ 0.6%</span><span class="tag t-green">Domestic</span></div>
+          </div>
+          <div class="pred-meta">
+            <div class="pred-qty muted">Hold 45 days</div>
+            <div class="pred-qlabel">8 months stock</div>
+          </div>
+        </div>
+
+        <div class="pred-row">
+          <div class="pred-signal"><div class="signal sig-hold">HOLD</div></div>
+          <div class="pred-info">
+            <div class="pred-part">PRT-SRV-7740 · MCH-A002</div>
+            <div class="pred-name">Servo Motor 2.2kW (Aluminum housing)</div>
+            <div class="pred-reason">Aluminum declining. Slow-moving — 4 units on hand, avg use 1/quarter. Domestic Rexnord distribution, supplier backlog cleared. Price expected to dip 3–5% in next 60 days. No urgency — hold and reorder Q4.</div>
+            <div class="tag-row"><span class="tag t-muted">Slow Moving</span><span class="tag t-green">Alum ↓ 0.6%</span><span class="tag t-green">Domestic</span></div>
+          </div>
+          <div class="pred-meta">
+            <div class="pred-qty muted">Hold 60 days</div>
+            <div class="pred-qlabel">Price declining</div>
+          </div>
+        </div>
+
+        <div class="pred-row">
+          <div class="pred-signal"><div class="signal sig-hold">HOLD</div></div>
+          <div class="pred-info">
+            <div class="pred-part">PRT-FLT-8810 · MCH-B003</div>
+            <div class="pred-name">Air Filter Element HEPA (Polyethylene)</div>
+            <div class="pred-reason">Polyethylene prices falling (−1.2% today). Fast-moving, but 88 units on hand = ~2 months supply. Use down current stock first. Plastic price reduction expected to hit supplier pricing in 6 weeks — est. 8–12% cheaper. Reorder when stock reaches 30 units.</div>
+            <div class="tag-row"><span class="tag t-green">Fast Moving</span><span class="tag t-green">Plastic ↓ 1.2%</span><span class="tag t-green">Domestic</span></div>
+          </div>
+          <div class="pred-meta">
+            <div class="pred-qty muted">Hold 6 wks</div>
+            <div class="pred-qlabel">Price falling</div>
+          </div>
+        </div>
+
+        <div class="pred-row">
+          <div class="pred-signal"><div class="signal sig-watch">WATCH</div></div>
+          <div class="pred-info">
+            <div class="pred-part">PRT-RAL-5512 · BOTH LINES</div>
+            <div class="pred-name">Linear Rail THK SSR-20 (Steel — Import)</div>
+            <div class="pred-reason">Imported from Japan. Steel rising +1.8%. US Section 232 tariffs on steel imports at 25% — currently USMCA/bilateral exempt but under renegotiation review. Line A gets $218 direct-import; Line B pays $267 reseller. <strong style="color:var(--amber)">Action: Consolidate to Line A direct import pricing now</strong> before any tariff change locks in the gap permanently.</div>
+            <div class="tag-row"><span class="tag t-muted">Slow Moving</span><span class="tag t-purple">Imported</span><span class="tag t-red">Steel ↑ 1.8%</span><span class="tag t-amber">Sec 232 Risk</span></div>
+          </div>
+          <div class="pred-meta">
+            <div class="pred-qty amber">Monitor</div>
+            <div class="pred-qlabel">Tariff watch</div>
+          </div>
+        </div>
+
+        <div class="pred-row">
+          <div class="pred-signal"><div class="signal sig-reduce">REDUCE</div></div>
+          <div class="pred-info">
+            <div class="pred-part">PRT-RAM-1190 · MCH-A001</div>
+            <div class="pred-name">Main Ram Piston Assembly (Steel)</div>
+            <div class="pred-reason">8 units on hand vs ~4/year usage = 2 years of stock. Overstocked. Steel prices rising but carrying cost is significant ($2,736 capital tied up, ~$548/yr carrying). Consider returning 3 units on vendor exchange program. Reallocate capital toward copper and rubber forward buys where commodity pressure is acute.</div>
+            <div class="tag-row"><span class="tag t-muted">Slow Moving</span><span class="tag t-red">Overstocked 2yr</span><span class="tag t-green">Domestic</span></div>
+          </div>
+          <div class="pred-meta">
+            <div class="pred-qty red">−3 units</div>
+            <div class="pred-qlabel">Return excess</div>
+            <div class="pred-urgency muted">$1,026 released</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI ANALYSIS -->
+      <div class="ai-box">
+        <div class="ai-box-head">
+          <div class="ai-box-title">⬡ AI COST ANALYSIS</div>
+          <div class="ai-generating" id="ai-pred-status"><div class="ai-spinner"></div> Analyzing...</div>
+        </div>
+        <div class="ai-content" id="ai-pred-content">Running predictive cost model against live commodity feeds...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     PAGE: LIVE RECEIPTS
+════════════════════════════════════════ -->
+<div class="page" id="pg-livefeed">
+  <div class="g2">
+
+    <div class="panel feed-container">
+      <div class="panel-head">
+        <div class="panel-title">📦 Live Parts Receipt Stream</div>
+        <div class="live-chip"><div class="live-dot"></div>STREAMING</div>
+      </div>
+      <div class="feed-body" id="feedBody"></div>
+    </div>
+
+    <div>
+      <div class="panel mb16">
+        <div class="panel-head">
+          <div class="panel-title">Today's Receipts</div>
+          <span class="panel-badge badge-green" id="receiptCount">0 events</span>
+        </div>
+        <div class="scroll-x">
+        <table class="data-table" id="receiptTable">
+          <thead><tr><th>Time</th><th>Part #</th><th>Description</th><th>Qty</th><th>PO #</th><th>Supplier</th><th>Value</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><div class="panel-title">Receipt Volume — Last 8 Hours</div></div>
+        <div style="padding:16px 18px">
+          <svg viewBox="0 0 380 100" width="100%" height="100">
+            <defs>
+              <linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f0a500" stop-opacity=".7"/>
+                <stop offset="100%" stop-color="#f0a500" stop-opacity=".1"/>
+              </linearGradient>
+            </defs>
+            <g id="receiptBars"></g>
+            <line x1="0" y1="90" x2="380" y2="90" stroke="#1f2535" stroke-width="1"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════
+function nav(btn, pageId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(pageId).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ═══════════════════════════════════════
+//  CLOCK
+// ═══════════════════════════════════════
+setInterval(() => {
+  document.getElementById('clk').textContent = new Date().toLocaleTimeString('en-US',{hour12:false});
+}, 1000);
+document.getElementById('clk').textContent = new Date().toLocaleTimeString('en-US',{hour12:false});
+
+// ═══════════════════════════════════════
+//  COMMODITY TICKER — with live flicker
+// ═══════════════════════════════════════
+const TICKS = [
+  { n:'IRON ORE',    p:'$128.40/t',   c:'+2.3%', up:true },
+  { n:'HRC STEEL',   p:'$812/t',      c:'+1.8%', up:true },
+  { n:'ALUMINUM',    p:'$2,341/t',    c:'-0.6%', up:false },
+  { n:'COPPER',      p:'$9,876/t',    c:'+3.1%', up:true },
+  { n:'RUBBER RSS3', p:'$1.68/kg',    c:'+0.9%', up:true },
+  { n:'HDPE',        p:'$1,240/t',    c:'-1.2%', up:false },
+  { n:'TARIFF (CN)', p:'27.5%',       c:'ELEVATED', up:true },
+  { n:'BALT.FREIGHT',p:'1,840 pts',   c:'+4.2%', up:true },
+  { n:'BRENT CRUDE', p:'$84.20/bbl',  c:'+0.8%', up:true },
+  { n:'NAT.GAS',     p:'$2.84/MMBtu', c:'-1.5%', up:false },
+];
+const ti = document.getElementById('tickerInner');
+[...TICKS,...TICKS].forEach(t => {
+  const d = document.createElement('div');
+  d.className = 'tick';
+  d.innerHTML = `<span class="tick-name">${t.n}</span><span class="tick-val">${t.p}</span><span class="${t.up?'tick-up':'tick-dn'}">${t.up?'▲':'▼'} ${t.c}</span>`;
+  ti.appendChild(d);
+});
+
+// ═══════════════════════════════════════
+//  RECEIPT ACTIVITY BAR CHART
+// ═══════════════════════════════════════
+const hours = ['08h','09h','10h','11h','12h','13h','14h','15h'];
+const vals  = [3,7,5,12,8,4,9,6];
+const bsvg  = document.getElementById('receiptBars');
+hours.forEach((h,i) => {
+  const x = 10 + i*46, bh = (vals[i]/14)*72, y = 90-bh;
+  const r = document.createElementNS('http://www.w3.org/2000/svg','rect');
+  r.setAttribute('x',x); r.setAttribute('y',y); r.setAttribute('width',32); r.setAttribute('height',bh);
+  r.setAttribute('fill','url(#bg1)'); r.setAttribute('rx','2');
+  bsvg.appendChild(r);
+  const lbl = document.createElementNS('http://www.w3.org/2000/svg','text');
+  lbl.setAttribute('x',x+16); lbl.setAttribute('y',100); lbl.setAttribute('text-anchor','middle');
+  lbl.setAttribute('font-size','9'); lbl.setAttribute('fill','#6b7799'); lbl.setAttribute('font-family','Share Tech Mono,monospace');
+  lbl.textContent = h; bsvg.appendChild(lbl);
+});
+
+// ═══════════════════════════════════════
+//  LIVE FEED
+// ═══════════════════════════════════════
+const FEED_EVENTS = [
+  { icon:'📥', cls:'fi-in',      event:'Parts Received',         part:'PRT-HYD-4421', desc:'Hydraulic Cylinder Seal Kit',    qty:'+200 ea',   po:'PO-2024-8841', supplier:'Midwest Rubber Co',   value:'$840' },
+  { icon:'🚚', cls:'fi-transit', event:'Shipment In Transit',    part:'PRT-TIP-3300', desc:'Plasma Torch Tips Cu',           qty:'360 ea ETA 2d', po:'PO-2024-8849', supplier:'Copper Works LLC',   value:'—' },
+  { icon:'📥', cls:'fi-in',      event:'Parts Received',         part:'PRT-FLT-8810', desc:'Air Filter Element HEPA',       qty:'+150 ea',   po:'PO-2024-8842', supplier:'FilterTech USA',     value:'$3,300' },
+  { icon:'✅', cls:'fi-qc',      event:'QC Inspection Passed',   part:'PRT-WIR-0091', desc:'MIG Wire 0.9mm ER70S-6',        qty:'8 spools',  po:'PO-2024-8838', supplier:'Lincoln Electric',    value:'—' },
+  { icon:'📋', cls:'fi-order',   event:'Purchase Order Created', part:'PRT-GSK-1140', desc:'High-Temp Gasket Set',          qty:'500 ea',    po:'PO-2024-8852', supplier:'Texas Industrial',    value:'$2,550' },
+  { icon:'📥', cls:'fi-in',      event:'Parts Received',         part:'PRT-SHF-2201', desc:'Mechanical Shaft Seal',         qty:'+80 ea',    po:'PO-2024-8839', supplier:'SKF Seals Direct',    value:'$3,080' },
+  { icon:'⚠️', cls:'fi-alert',   event:'Low Stock Alert',        part:'PRT-RAM-1190', desc:'Main Ram Piston Assy',          qty:'8 on-hand', po:'—',            supplier:'',                   value:'—' },
+  { icon:'🚢', cls:'fi-transit', event:'Container Arriving Port',part:'PRT-RAL-5512', desc:'Linear Rail 1200mm THK',        qty:'24 ea',     po:'PO-2024-8831', supplier:'THK Japan via DHL',   value:'—' },
+  { icon:'📥', cls:'fi-in',      event:'Parts Received',         part:'CNS-OIL-4600', desc:'Hydraulic Oil ISO VG 46',       qty:'+40 drums', po:'PO-2024-8836', supplier:'Mobil Industrial',    value:'$5,680' },
+  { icon:'✅', cls:'fi-qc',      event:'Bin Location Updated',   part:'PRT-HYD-4421', desc:'Hydraulic Cylinder Seal Kit',   qty:'175 ea → B-42', po:'—',         supplier:'',                   value:'—' },
+  { icon:'📋', cls:'fi-order',   event:'Auto-Reorder Triggered', part:'PRT-TIP-3300', desc:'Plasma Torch Tips Cu',           qty:'360 ea',    po:'PO-2024-8853', supplier:'Copper Works LLC',   value:'$4,608' },
+  { icon:'📥', cls:'fi-in',      event:'Parts Received',         part:'PRT-BRG-3341', desc:'Robot Arm Joint Bearing NSK',   qty:'+12 ea',    po:'PO-2024-8843', supplier:'NSK Bearings',        value:'$1,536' },
+  { icon:'💰', cls:'fi-price',   event:'Supplier Price Alert',   part:'PRT-WIR-0091', desc:'MIG Wire — Price +4% in Q3',   qty:'—',         po:'—',            supplier:'Lincoln Electric',    value:'—' },
+  { icon:'📥', cls:'fi-in',      event:'Parts Received',         part:'PRT-VLV-2280', desc:'Control Valve Assembly',        qty:'+24 ea',    po:'PO-2024-8844', supplier:'Parker Hannifin',     value:'$2,100' },
+  { icon:'✅', cls:'fi-qc',      event:'QC Inspection Passed',   part:'PRT-IMP-6610', desc:'Impeller Assembly 6" SS316',    qty:'5 ea',      po:'PO-2024-8837', supplier:'Grundfos Parts',      value:'—' },
+];
+
+const feedBody = document.getElementById('feedBody');
+const receiptTbody = document.querySelector('#receiptTable tbody');
+let feedIdx = 0, receiptCount = 0;
+
+function addFeedEvent() {
+  const ev = FEED_EVENTS[feedIdx % FEED_EVENTS.length];
+  const ts = new Date().toLocaleTimeString('en-US',{hour12:false});
+
+  // Feed panel
+  const div = document.createElement('div');
+  div.className = 'feed-event';
+  div.innerHTML = `
+    <div class="feed-icon ${ev.cls}">${ev.icon}</div>
+    <div class="feed-info">
+      <div class="feed-evt-name">${ev.event}</div>
+      <div class="feed-part-id">${ev.part} · ${ev.desc}</div>
+      ${ev.supplier ? `<div class="feed-source">${ev.supplier}</div>` : ''}
+    </div>
+    <div class="feed-right">
+      <div class="feed-qty">${ev.qty}</div>
+      <div class="feed-time">${ts}</div>
+    </div>`;
+  feedBody.insertBefore(div, feedBody.firstChild);
+  while (feedBody.children.length > 22) feedBody.removeChild(feedBody.lastChild);
+
+  // Receipt table (only actual receipts/orders)
+  if (ev.cls === 'fi-in' || ev.cls === 'fi-order') {
+    receiptCount++;
+    document.getElementById('receiptCount').textContent = `${receiptCount} events`;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="mono muted">${ts}</td><td><span class="mono cyan">${ev.part}</span></td><td>${ev.desc}</td><td class="mono green">${ev.qty}</td><td class="mono muted">${ev.po}</td><td>${ev.supplier}</td><td class="mono">${ev.value}</td>`;
+    receiptTbody.insertBefore(tr, receiptTbody.firstChild);
+    if (receiptTbody.rows.length > 12) receiptTbody.deleteRow(receiptTbody.rows.length - 1);
+  }
+  feedIdx++;
+}
+
+// Seed 8 events immediately, then stream
+for (let i = 0; i < 8; i++) setTimeout(() => addFeedEvent(), i * 120);
+setInterval(addFeedEvent, 3800);
+
+// ═══════════════════════════════════════
+//  ANTHROPIC API — AI ANALYSIS
+// ═══════════════════════════════════════
+async function callClaude(prompt, statusId, contentId) {
+  const statusEl = document.getElementById(statusId);
+  const contentEl = document.getElementById(contentId);
+  statusEl.innerHTML = '<div class="ai-spinner"></div> Analyzing live feeds...';
+  contentEl.style.color = 'var(--muted)';
+  contentEl.textContent = '';
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.find(b => b.type === 'text')?.text || 'No response.';
+    statusEl.innerHTML = '<span style="color:var(--green);font-size:10px">✓ Analysis complete</span>';
+    contentEl.style.color = 'var(--text)';
+    // Typewriter
+    contentEl.textContent = '';
+    let i = 0;
+    const int = setInterval(() => {
+      contentEl.textContent += text[i++] || '';
+      if (i >= text.length) clearInterval(int);
+    }, 12);
+  } catch(e) {
+    statusEl.innerHTML = '<span style="color:var(--muted);font-size:10px">Offline mode</span>';
+    contentEl.style.color = 'var(--muted)';
+    contentEl.textContent = 'Live AI analysis unavailable in offline mode. In production, this panel provides real-time procurement intelligence synthesizing commodity market data, tariff schedules, and your inventory velocity profiles.';
+  }
+}
+
+// Fire AI analyses after brief delay
+setTimeout(() => {
+  callClaude(
+    `You are an industrial procurement analyst. Today's commodity market conditions: Iron Ore +2.3%, Hot Rolled Steel +1.8%, Aluminum -0.6%, Copper +3.1% (3-year high), Natural Rubber +0.9%, Polyethylene -1.2%. US tariffs on Chinese manufactured goods: 27.5%. Baltic Freight Index: +4.2%.
+
+We manage 2 production lines with 342 part SKUs. 47 parts are shared between lines. We have 5 procurement consolidation opportunities worth $84,200/year total.
+
+Write a 3-4 sentence executive summary of today's most critical procurement actions, which commodity risks need immediate attention, and the single most important action to take today. Be specific and direct. No bullet points — flowing prose only.`,
+    'ai-ov-status', 'ai-ov-content'
+  );
+}, 1200);
+
+setTimeout(() => {
+  callClaude(
+    `You are an industrial procurement cost analyst. Situation: Copper is at a 3-year high (+3.1% today, +11.4% in 30 days). Iron ore is rising +2.3%. Steel HRC is up +1.8% with a supplier confirming a Q3 price increase. Rubber is up +6.2% YTD. Aluminum and polyethylene are falling. US-China tariffs at 27.5% affect 18 of our 342 SKUs.
+
+Fast-moving parts under commodity pressure: plasma torch tips (copper, 180/month), MIG welding wire (steel, 320kg/month), hydraulic seals (rubber, 350/month combined). Slow-moving parts at risk: copper tube bundles ($1,820 ea, 12-week lead).
+
+Summarize in 3-4 sentences: what the combined commodity exposure means for our total cost structure over the next 90 days, which single buy decision has the highest ROI right now, and one risk that managers might overlook. Flowing prose, direct language.`,
+    'ai-pred-status', 'ai-pred-content'
+  );
+}, 2400);
+</script>
+</body>
+</html>
